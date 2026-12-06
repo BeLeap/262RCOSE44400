@@ -15,8 +15,15 @@ def build_state(t, jobs):
     반환: {"running": 1, "queued": 1,
            "running_left_ms": 60, "queued_work_ms": 50}
     """
-    # TODO: 건수 2개와 시간 2개로 딕셔너리를 만들어 반환하세요.
-    raise NotImplementedError("build_state의 TODO를 먼저 작성하세요.")
+    running_jobs = [(start, end) for start, end in jobs if start <= t < end]
+    queued_jobs = [(start, end) for start, end in jobs if t < start]
+
+    return {
+        "running": len(running_jobs),
+        "queued": len(queued_jobs),
+        "running_left_ms": sum(end - t for _, end in running_jobs),
+        "queued_work_ms": sum(end - start for start, end in queued_jobs),
+    }
 
 
 # 세 정책에 공통으로 주어지는 입력
@@ -39,8 +46,10 @@ def choose_lo(t, work, state):
 
     서버별로 읽을 값: running(실행 중 건수), queued(대기 중 건수).
     """
-    # TODO: 미완료 요청 수가 적은 서버를 "A" 또는 "B"로 반환하세요.
-    raise NotImplementedError("choose_lo의 TODO를 작성하세요.")
+    a_stat = state["A"]["running"] + state["A"]["queued"]
+    b_stat = state["B"]["running"] + state["B"]["queued"]
+
+    return "A" if a_stat <= b_stat else "B"
 
 
 def choose_lwl(t, work, state):
@@ -48,8 +57,10 @@ def choose_lwl(t, work, state):
 
     서버별로 읽을 값: running_left_ms(실행 중 잔여), queued_work_ms(대기 중 처리시간 합).
     """
-    # TODO: 기존 작업 잔여 시간이 적은 서버를 "A" 또는 "B"로 반환하세요.
-    raise NotImplementedError("choose_lwl의 TODO를 작성하세요.")
+    a_stat = state["A"]["running_left_ms"] + state["A"]["queued_work_ms"]
+    b_stat = state["B"]["running_left_ms"] + state["B"]["queued_work_ms"]
+
+    return "A" if a_stat <= b_stat else "B"
 
 
 def choose_ect(t, work, state):
@@ -60,5 +71,7 @@ def choose_ect(t, work, state):
     기존 작업 잔여 시간에는 서버 배율이 이미 반영되어 있으니 다시 곱하지 않습니다.
     t는 두 서버에 공통이므로 서버 선택만 할 때는 생략할 수 있습니다.
     """
-    # TODO: 새 요청이 먼저 끝나는 서버를 "A" 또는 "B"로 반환하세요.
-    raise NotImplementedError("choose_ect의 TODO를 작성하세요.")
+    a_stat = state["A"]["running_left_ms"] + state["A"]["queued_work_ms"] + work * SCALE["A"]
+    b_stat = state["B"]["running_left_ms"] + state["B"]["queued_work_ms"] + work * SCALE["B"]
+
+    return "A" if a_stat <= b_stat else "B"
